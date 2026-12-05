@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { formatStamp } from "../hooks";
 import type { Contract } from "../types";
 
@@ -58,10 +58,10 @@ export function Contracts({
               <div className="mono small dim">{c.action}</div>
               <dl className="kv">
                 {Object.entries(c.scope ?? {}).map(([k, v]) => (
-                  <>
-                    <dt key={`${k}-t`}>{k}</dt>
-                    <dd key={`${k}-d`}>{String(v)}</dd>
-                  </>
+                  <Fragment key={k}>
+                    <dt>{k}</dt>
+                    <dd>{String(v)}</dd>
+                  </Fragment>
                 ))}
               </dl>
               <div className="quote">“{c.transcript_quote}”</div>
