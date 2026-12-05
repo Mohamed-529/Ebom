@@ -198,19 +198,19 @@ export function JudgeBody({ hasPasscode }: { hasPasscode: boolean }) {
   return (
     <>
         <div>
-          <b>An autonomous on-call agent that holds write access to production</b> — and the only thing that unlocks it is a
+          <b>An autonomous on-call agent with production write access.</b> The only thing that authorizes a change is a
           sentence <b>AssemblyAI</b> (or your browser Web Speech API) heard you say. When a Prometheus alert fires, AegisOps correlates the audit-log change behind it,
-          proposes one allowlisted fix and dry-runs it. Nothing executes until you say{" "}
+          proposes one allowlisted fix, and dry-runs it. Nothing executes until you say{" "}
           <span className="mono">approve fix one</span>. Then the FastAPI worker verifies Prometheus before calling it recovered.
         </div>
         <div>
-          <b>Why the transcript matters.</b> Your spoken words become the audit artifact: what unlocked the change, how clearly
+          <b>Why the transcript matters.</b> Your spoken words become the audit artifact: what authorized the change, how clearly
           it was heard, which audio channel it came from, and a playable recording. Any low-confidence or mumbled approval is
           rejected automatically so nothing reaches production until the words are certain.
         </div>
         <ol className="rules">
           <li>
-            Press <b>Replay an archived run</b> to inspect a complete incident lifecycle end to end — no passcode or microphone required.
+            Press <b>Replay an archived run</b> to inspect a complete incident lifecycle end to end, with no passcode or microphone required.
             Click any <span className="chip">E2</span> chip: every sentence is pinned to verifiable evidence.
           </li>
           <li>
@@ -219,7 +219,7 @@ export function JudgeBody({ hasPasscode }: { hasPasscode: boolean }) {
           <li>
             Open <b>Safety</b> for the allowlisted actions, the two-role RBAC split, and the global write kill switch.
             {hasPasscode
-              ? " Session unlocked: you can talk to AegisOps with your mic or type commands directly."
+              ? " Session ready: you can talk to AegisOps with your mic or type commands directly."
               : " Enter your session passcode above to talk to AegisOps on a live incident."}
           </li>
         </ol>

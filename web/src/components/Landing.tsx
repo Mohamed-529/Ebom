@@ -13,46 +13,46 @@ const FEATURES = [
     id: "talk",
     title: "Voice-first incident triage",
     text: "Hold the microphone or open full duplex. AegisOps correlates the Prometheus alert with recent cluster audit events and golden network snapshots, pinning every spoken sentence to an inspectable evidence chip.",
-    proof: "voice_tools.py — deterministic audit-log and snapshot correlation",
+    proof: "voice_tools.py: deterministic audit-log and snapshot correlation",
     lines: [
       { cls: "cy", text: "[alert] payments-api-5xx-spike (prod-cluster) 03:14:09 UTC" },
       { cls: "warn", text: "[audit-log] DeleteIngressRule on netpol-payments (tcp/443)" },
-      { cls: "", text: "[aegisops] Root cause isolated in 1.8 s — evidence [E1] [E2]" },
+      { cls: "", text: "[aegisops] Root cause isolated in 1.8 s. Evidence [E1] [E2]" },
       { cls: "ok", text: "[status] Dry-run proposal ready, awaiting spoken consent" },
     ],
   },
   {
     id: "approve",
     title: "Transcript-verified consent",
-    text: "One allowlisted fix, dry-run under the write-only RBAC worker with blast radius read aloud. Production unlocks only when the raw speech transcript contains “approve fix one” above the confidence threshold.",
-    proof: "approvals.py — raw-transcript consent gate and barge-in withdrawal",
+    text: "One allowlisted fix, dry-run under the write-only RBAC worker with blast radius read aloud. Production applies changes only when the raw speech transcript contains “approve fix one” above the 85% confidence threshold.",
+    proof: "approvals.py: raw-transcript consent gate and barge-in withdrawal",
     lines: [
       { cls: "cy", text: "[dry-run] net.restore_ingress (tcp/443) PASSED (remediator role)" },
       { cls: "warn", text: "[voice] Heard: \"approve fix one\" (weakest word 96%, caller ch-1)" },
-      { cls: "ok", text: "[consent] Certificate minted — SHA-256 digest locked to incident" },
-      { cls: "ok", text: "[verify] Prometheus OK — error rate 0.00% — ingress restored" },
+      { cls: "ok", text: "[consent] Certificate minted, SHA-256 digest locked to incident" },
+      { cls: "ok", text: "[verify] Prometheus OK, error rate 0.00%, ingress restored" },
     ],
   },
   {
     id: "sleep",
     title: "Autonomous Sleep Contracts",
     text: "Once recovery is verified, grant a scoped Sleep Contract by voice: one alert, one action, exact resource parameters, a use budget, and an expiry. When the fault repeats, AegisOps heals it while you sleep.",
-    proof: "contracts.py — scoped standing approvals with instant revocation",
+    proof: "contracts.py: scoped standing approvals with instant revocation",
     lines: [
       { cls: "vi", text: "[contract] \"grant contract for seven days\" (budget: 3 runs)" },
       { cls: "cy", text: "[night 2] payments-api-5xx-spike fired at 02:41:12 UTC" },
-      { cls: "ok", text: "[auto-heal] Contract matched — dry-run, apply, verified in 28 s" },
-      { cls: "vi", text: "[result] Resolved under Sleep Contract — 0 engineers woken" },
+      { cls: "ok", text: "[auto-heal] Contract matched: dry-run, apply, verified in 28 s" },
+      { cls: "vi", text: "[result] Resolved under Sleep Contract, 0 engineers woken" },
     ],
   },
 ];
 
 const PILLARS = [
-  { title: "Evidence before inference", text: "A golden network-policy snapshot taken on a healthy cluster and an append-only audit ledger run first; the agent reasons strictly over verified telemetry." },
+  { title: "Evidence before inference", text: "A golden network-policy snapshot taken on a healthy cluster and an append-only audit ledger run first. The agent reasons strictly over verified telemetry." },
   { title: "Verified means proven", text: "An incident closes only when Prometheus returns to OK after execution, the error metric drops to zero, and post-conditions pass. Otherwise it escalates immediately." },
   { title: "Two roles, one direction", text: "The conversational agent is read-only. The FastAPI worker is write-only, scoped by Kubernetes RBAC label, and dry-runs every action under that exact role." },
   { title: "Instant undo by phrase", text: "Every allowlisted remediation includes an inverse action. Say “undo fix 1” and AegisOps reverses exactly what it applied and logs the rollback." },
-  { title: "100% free & open-source stack", text: "Built on Prometheus, Grafana, Docker/Kubernetes, PostgreSQL/SQLite, FastAPI, Web Speech API, Ollama/Groq free tier, and AssemblyAI free tier — zero paid cloud lock-in." },
+  { title: "100% free and open-source stack", text: "Built on Prometheus, Grafana, Docker/Kubernetes, PostgreSQL/SQLite, FastAPI, Web Speech API, Ollama/Groq free tier, and AssemblyAI free tier with zero paid cloud lock-in." },
 ];
 
 const OPS_CHANNELS = [
@@ -64,16 +64,16 @@ const OPS_CHANNELS = [
 
 const QUOTES = [
   { from: "Voice consent gate", text: "approve fix one", note: "Exact phrase matched against raw transcript, never model arguments." },
-  { from: "Worker dry-run", text: "fix 1 net.restore_ingress — dry run PASSED (remediator role)", note: "Every mutation is rehearsed before a single packet changes." },
+  { from: "Worker dry-run", text: "fix 1 net.restore_ingress: dry run PASSED (remediator role)", note: "Every mutation is rehearsed before a single packet changes." },
   { from: "Autonomous night 2", text: "Resolved under your Sleep Contract; you were not woken.", note: "Verified recovery with zero human interruption." },
 ];
 
 const FAQ = [
-  { q: "How is production protected from hallucinated fixes?", a: "Only three allowlisted actions exist; parameters must match strict schemas; every action is dry-run under a write-only RBAC worker; approval is checked in code against the raw speech transcript, never the model's claim; each approval executes once; and APPLY_ENABLED=false stops every write path." },
+  { q: "How is production protected from hallucinated fixes?", a: "Only two allowlisted actions exist. Parameters must match strict schemas, every action is dry-run under a write-only RBAC worker, approval is checked in code against the raw speech transcript, each approval executes once, and APPLY_ENABLED=false stops every write path." },
   { q: "What infrastructure actions can AegisOps execute?", a: "Restore a drifted firewall/ingress rule verified against the golden snapshot, or trigger a controlled Docker/Kubernetes rollout restart. All mutations are restricted by RBAC resource labels." },
   { q: "What happens if a fix does not clear the alert?", a: "AegisOps refuses to mark an incident resolved until Prometheus returns to OK after the fix, the error metric drops to zero, and post-conditions pass. If verification times out, it escalates transparently." },
-  { q: "Which parts are AI and which parts are deterministic code?", a: "The free-tier LLM (Ollama / Groq) handles conversation, synthesis, and tool selection. Consent phrase verification, confidence gating, dry-runs, infrastructure diffs, postmortems, and morning reports are all enforced in deterministic Python code." },
-  { q: "Does it require any paid cloud account?", a: "No. Everything runs on 100% free and open-source tools — local SQLite/PostgreSQL, Prometheus/Grafana, Docker/Kubernetes, browser Web Speech API, AssemblyAI free tier, and Cloudflare Pages / Vercel free hosting." },
+  { q: "Which parts are AI and which parts are deterministic code?", a: "The free-tier LLM (Ollama or Groq) handles conversation, synthesis, and tool selection. Consent phrase verification, confidence gating, dry-runs, infrastructure diffs, postmortems, and morning reports are all enforced in deterministic Python code." },
+  { q: "Does it require any paid cloud account?", a: "No. Everything runs on 100% free and open-source tools: local SQLite/PostgreSQL, Prometheus/Grafana, Docker/Kubernetes, browser Web Speech API, AssemblyAI free tier, and Cloudflare Pages or Vercel free hosting." },
 ];
 
 function Faq() {
@@ -151,7 +151,7 @@ function Features() {
 }
 
 export function Landing({ tally, replay, local, onRunNight }: { tally: Tally | null; replay: boolean; local: boolean; onRunNight?: () => void }) {
-  const live = !!tally && tally.resolved > 0;
+  const live = Boolean(tally && tally.resolved > 0);
   const [archived, setArchived] = useState<Tally | null>(null);
   useEffect(() => {
     if (live || archived) return;
@@ -187,7 +187,7 @@ export function Landing({ tally, replay, local, onRunNight }: { tally: Tally | n
           <h1 className="display hero-h">Voice-verified on-call remediation, zero cloud lock-in.</h1>
           <div className="hero-side">
             <p className="hero-sub">
-              AegisOps correlates Prometheus alerts with cluster audit logs, dry-runs one allowlisted fix, unlocks production only on your spoken transcript, and auto-heals repeats under Sleep Contracts.
+              AegisOps correlates Prometheus alerts with cluster audit logs, dry-runs one allowlisted fix, authorizes production only on your spoken transcript, and auto-heals repeats under Sleep Contracts.
             </p>
             <div className="hero-cta">
               <a className="btn primary" href="#board">
@@ -214,7 +214,7 @@ export function Landing({ tally, replay, local, onRunNight }: { tally: Tally | n
           <div className="ops-preview">
             <div className="ops-bar">
               <span className="ops-dots"><i /><i /><i /></span>
-              <span>AegisOps Command — incident stream (prod-cluster)</span>
+              <span>AegisOps Command: incident stream (prod-cluster)</span>
               <span className="pill green">Prometheus OK</span>
             </div>
             <div className="ops-grid">
@@ -252,9 +252,9 @@ export function Landing({ tally, replay, local, onRunNight }: { tally: Tally | n
                 <div className="ops-log">
                   <div><span className="cy">AegisOps:</span> Port 443 was removed on the payments firewall rule 4 minutes ago [E1]. Dry-run passed. Say &ldquo;approve fix one&rdquo; to restore.</div>
                   <div><span className="vi">Engineer:</span> &ldquo;approve fix one&rdquo;</div>
-                  <div className="ok">Consent gate: exact phrase matched — certificate #8f2c</div>
+                  <div className="ok">Consent gate: exact phrase matched, certificate #8f2c</div>
                   <div className="ok">FastAPI Worker: Execute, Wait, Prometheus verified OK</div>
-                  <div className="cy">Sleep Contract granted (7 days) — repeat alerts auto-heal</div>
+                  <div className="cy">Sleep Contract granted (7 days): repeat alerts auto-heal</div>
                 </div>
               </div>
             </div>
