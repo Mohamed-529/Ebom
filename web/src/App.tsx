@@ -13,6 +13,7 @@ import { Safety } from "./components/Safety";
 import { Talk } from "./components/Talk";
 import { TalkDuplex } from "./components/TalkDuplex";
 import { TopologyMap } from "./components/TopologyMap";
+import { RedTeamLab } from "./components/RedTeamLab";
 import { chooseBackend } from "./voice/select";
 import { useClock, useLocalState, usePoll } from "./hooks";
 import { useNavIndicator, useScrolled } from "./motion";
@@ -21,9 +22,9 @@ import { computeAnalytics } from "./analytics";
 import type { Analytics as AnalyticsData, AuditRow, Contract, Health, Incident, MorningReport, Safety as SafetyData, Tally } from "./types";
 import { chooseStt } from "./voice/stt";
 
-type Route = "home" | "board" | "topology" | "analytics" | "contracts" | "audit" | "report" | "safety" | "postmortem" | "notfound";
-const ROUTES = ["home", "board", "topology", "analytics", "contracts", "audit", "report", "safety"] as const;
-const KEY_ROUTES: Record<string, Route> = { h: "home", b: "board", t: "topology", a: "analytics", c: "contracts", u: "audit", p: "report", s: "safety" };
+type Route = "home" | "board" | "topology" | "redteam" | "analytics" | "contracts" | "audit" | "report" | "safety" | "postmortem" | "notfound";
+const ROUTES = ["home", "board", "topology", "redteam", "analytics", "contracts", "audit", "report", "safety"] as const;
+const KEY_ROUTES: Record<string, Route> = { h: "home", b: "board", t: "topology", r: "redteam", a: "analytics", c: "contracts", u: "audit", p: "report", s: "safety" };
 
 /** "Run the night" (local mode): the engineer's lines for the first incident. */
 const NIGHT_SCRIPT = ["can you fix it", "approve fix 1", "yes", "grant contract for seven days"];
@@ -144,6 +145,7 @@ export default function App() {
       home: "AegisOps Command — Voice-Verified Autonomous On-Call",
       board: "Command Board · AegisOps",
       topology: "Service Topology & Blast Radius · AegisOps",
+      redteam: "Red-Team Security Lab · AegisOps",
       analytics: "Analytics · AegisOps",
       contracts: "Sleep Contracts · AegisOps",
       safety: "Safety · AegisOps",
@@ -366,6 +368,9 @@ export default function App() {
           <a href="#topology" className={route === "topology" ? "active" : ""} aria-current={route === "topology" ? "page" : undefined}>
             Topology
           </a>
+          <a href="#redteam" className={route === "redteam" ? "active" : ""} aria-current={route === "redteam" ? "page" : undefined}>
+            Red Team
+          </a>
           <a href="#analytics" className={route === "analytics" ? "active" : ""} aria-current={route === "analytics" ? "page" : undefined}>
             Analytics
           </a>
@@ -554,6 +559,10 @@ export default function App() {
       ) : route === "topology" ? (
         <main id="main-content" key="topology" className="main">
           <TopologyMap incident={current} />
+        </main>
+      ) : route === "redteam" ? (
+        <main id="main-content" key="redteam" className="main">
+          <RedTeamLab />
         </main>
       ) : route === "analytics" ? (
         <main id="main-content" key="analytics" className="main">

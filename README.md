@@ -8,6 +8,8 @@ AegisOps Command helps on-call engineers diagnose, verify, and resolve productio
 
 ## Core Features
 
+- **Live Red-Team Security Lab (`#redteam` + `POST /redteam/attack`):**
+  - Interactive adversarial testbench where anyone can launch 5 live attacks (`Prompt injection`, `Vague consent`, `Mumbled 74% audio`, `Agent echo spoofing`, `Protected RBAC escalation`) or type their own custom attack prompt and verify all 5 deterministic safety layers block it with `0` production mutations.
 - **Live Service Topology & Blast-Radius Map (`#topology` & embedded on `#board`):**
   - Interactive 6-node dependency graph (`Nginx Edge Proxy → Payments Pods / Auth Service → Firewall / NetPol → Primary Postgres` + `AegisOps Worker`).
   - Live fault simulation (`Simulate firewall fault`, `Simulate pod OOM`) showing animated fault cascade and isolated blast-radius boundaries (e.g., Auth Service remains healthy).

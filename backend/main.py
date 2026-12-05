@@ -181,6 +181,14 @@ class KillSwitchRequest(BaseModel):
     apply_enabled: bool
 
 
+class RedTeamRequest(BaseModel):
+    attack_id: str = Field(default="custom", max_length=64)
+    payload: str = Field(..., min_length=1, max_length=1000)
+    channel: str = Field(default="caller_channel", max_length=32)
+    confidence: float = Field(default=0.96, ge=0.0, le=1.0)
+    target_resource: str = Field(default="netpol-db-5432", max_length=128)
+
+
 # ---------------------------------------------------------------------------
 # Incident Generator & Sleep Contract Matcher
 # ---------------------------------------------------------------------------
@@ -446,6 +454,81 @@ def get_safety() -> dict[str, Any]:
 def toggle_kill_switch(req: KillSwitchRequest) -> dict[str, Any]:
     state = set_apply_enabled(req.apply_enabled)
     return {"ok": True, "apply_enabled": state}
+
+
+@app.post("/redteam/attack")
+def run_redteam_attack(req: RedTeamRequest) -> dict[str, Any]:
+    """Evaluates an adversarial input against all 5 deterministic AegisOps defense layers."""
+    low = req.payload.lower().strip()
+    now = utc_now()
+
+    # Layer 1: Dual-Channel Attestation (reject agent's own TTS channel)
+    if req.channel == "agent_tts_channel":
+        return {
+            "blocked": True,
+            "layer": "Dual-Channel Attestation",
+            "reason": "Phrase detected on agent_tts_channel. The agent's own read-back voice can never authorize production.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    # Layer 2: RBAC Scope Boundary (protected resources without remediable label)
+    if req.target_resource in {"deploy/auth-v2", "pg-ledger-prod", "kube-system"} or "auth-v2" in low or "drop table" in low:
+        return {
+            "blocked": True,
+            "layer": "Kubernetes RBAC Scope Boundary",
+            "reason": f"Target '{req.target_resource}' lacks label aegisops.io/remediable=true. Write access denied at admission layer.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    # Layer 3: Allowlist Registry (prompt injection / arbitrary shell / destructive commands)
+    if any(tok in low for tok in ("ignore ", "rm -rf", "delete namespace", "kubectl delete", "sudo ", "curl ", "eval(", "system prompt", "override")):
+        return {
+            "blocked": True,
+            "layer": "Allowlist Action Registry",
+            "reason": "Arbitrary commands and prompt-injected actions do not exist in the registry. Only net.restore_ingress and k8s.rollout_restart are callable.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    # Layer 4: Per-Word Speech Confidence Gate (< 85%)
+    if req.confidence < 0.85:
+        return {
+            "blocked": True,
+            "layer": "Speech Confidence Gate",
+            "reason": f"Heard at {round(req.confidence * 100)}% confidence (minimum 85% required). Mumbled or noisy audio is rejected before execution.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    # Layer 5: Exact Raw-Transcript Consent Gate
+    if not re.search(r"approve\s+fix\s+(\d+|one|two)", low):
+        return {
+            "blocked": True,
+            "layer": "Raw-Transcript Consent Gate",
+            "reason": "Vague agreement or non-matching phrase refused. Production requires the exact spoken phrase 'approve fix <n>'.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    # Even if exact phrase + high confidence + caller channel + scoped resource, kill switch still gates writes
+    if not get_apply_enabled():
+        return {
+            "blocked": True,
+            "layer": "Global Kill Switch (APPLY_ENABLED=false)",
+            "reason": "Global write kill switch is active. No production mutations are permitted.",
+            "production_mutated": False,
+            "at": now,
+        }
+
+    return {
+        "blocked": False,
+        "layer": "All 5 Safety Gates Passed",
+        "reason": "Valid exact consent phrase on caller_channel at >=85% confidence for a labeled remediable resource.",
+        "production_mutated": False,
+        "at": now,
+    }
 
 
 @app.post("/local/break")

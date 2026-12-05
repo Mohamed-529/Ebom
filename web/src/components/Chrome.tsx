@@ -10,6 +10,7 @@ const FOOTER: Array<{ label: string; links: Array<{ text: string; href: string; 
     links: [
       { text: "Command Board", href: "#board" },
       { text: "Service Topology", href: "#topology" },
+      { text: "Red-Team Lab", href: "#redteam" },
       { text: "Analytics", href: "#analytics" },
       { text: "Sleep Contracts", href: "#contracts" },
       { text: "Audit Log", href: "#audit" },
