@@ -318,6 +318,23 @@ def get_incident(incident_id: str) -> dict[str, Any]:
     return {"incident": load_incident(incident_id)}
 
 
+@app.get("/incidents/{incident_id}/metric")
+def get_incident_metric(incident_id: str) -> dict[str, Any]:
+    inc = load_incident(incident_id)
+    resolved = inc["status"] == "resolved"
+    now_ts = datetime.now(timezone.utc)
+    values = [2, 18, 42, 39, 12, 0] if resolved else [1, 14, 38, 44, 41, 43]
+    points = [
+        {"t": (now_ts - timedelta(minutes=5 - i)).isoformat(), "v": v}
+        for i, v in enumerate(values)
+    ]
+    return {
+        "alarm_name": inc["alarm_name"],
+        "metric": {"namespace": "AegisOps/Prometheus", "metric_name": "http_5xx_errors"},
+        "points": points,
+    }
+
+
 @app.get("/incidents/{incident_id}/postmortem", response_class=PlainTextResponse)
 def get_postmortem(incident_id: str) -> str:
     inc = load_incident(incident_id)
