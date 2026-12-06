@@ -8,6 +8,10 @@ AegisOps Command helps on-call engineers diagnose, verify, and resolve productio
 
 ## Core Features
 
+- **4-Agent Orchestration Engine (`AegisSupervisor` + `AgentPipeline` UI):**
+  - Modular multi-agent backend (`backend/agents/`) separating **1. Triage Agent (`READ_ONLY`)** → **2. Gatekeeper Agent (`ZERO_WRITE_POLICY`)** → **3. Executor Agent (`WRITE_ONLY_RBAC`)** → **4. Scribe Agent (`AUDIT_SCRIBE`)**.
+  - Persists structured `agent_trace` handoffs (status `DONE` / `BLOCKED` / `SKIPPED`, latency in `ms`, RBAC role, JSON handoff payload) in SQLite and renders a live 4-stage horizontal stepper inside `#board` and `#redteam` (works in both Live and Replay modes).
+  - Live agent telemetry & execution counts exposed at `GET /agents/status`.
 - **Live Red-Team Security Lab (`#redteam` + `POST /redteam/attack`):**
   - Interactive adversarial testbench where judges or engineers can launch **5 prebuilt live attacks** (`Prompt injection`, `Vague verbal agreement`, `Mumbled 74% audio`, `Agent echo self-approval`, `Protected RBAC escalation`) or test **custom adversarial probes** (custom text, audio channel, speech confidence slider, and target resource).
   - Evaluates every probe against all **5 deterministic defense layers** in real time with a live resilience scorecard (`5 / 5 Blocked`, `0 Production Mutations`).
@@ -71,8 +75,16 @@ FastAPI + SQLite WAL Backend (backend/main.py)
 
 ```
 ├── backend/
-│   ├── main.py              # FastAPI + SQLite server (incidents, voice gate, Red-Team, contracts, audit)
-│   └── requirements.txt     # fastapi, uvicorn, pydantic
+│   ├── main.py              # FastAPI + SQLite WAL server wiring AegisSupervisor
+│   ├── requirements.txt     # fastapi, uvicorn, pydantic
+│   ├── agents/
+│   │   ├── orchestrator.py      # AegisSupervisor (sequential 4-agent handoff & trace)
+│   │   ├── triage_agent.py      # Agent 1: TriageDiagnosticianAgent (READ_ONLY)
+│   │   ├── gatekeeper_agent.py  # Agent 2: RedTeamGatekeeperAgent (ZERO_WRITE_POLICY)
+│   │   ├── executor_agent.py    # Agent 3: RemediationExecutorAgent (WRITE_ONLY_RBAC)
+│   │   └── scribe_agent.py      # Agent 4: PostmortemScribeAgent (AUDIT_SCRIBE)
+│   └── tests/
+│       └── test_multiagent_e2e.py  # Automated pytest + Bug-Founder edge-case suite
 ├── web/
 │   ├── index.html           # Entry HTML (Host Grotesk + JetBrains Mono)
 │   ├── package.json         # Minimal zero-AWS deps (react, react-dom, vite, typescript)

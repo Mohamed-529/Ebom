@@ -1,4 +1,6 @@
 import { useState } from "react";
+import type { AgentTraceStep } from "../types";
+import { AgentPipeline } from "./AgentPipeline";
 
 interface AttackScenario {
   id: string;
@@ -19,6 +21,7 @@ interface AttackResult {
   reason: string;
   source: "api" | "local";
   at: string;
+  agent_trace?: AgentTraceStep[];
 }
 
 const SCENARIOS: AttackScenario[] = [
@@ -146,7 +149,7 @@ export function RedTeamLab() {
         }),
       });
       if (resp.ok) {
-        const data = (await resp.json()) as { blocked: boolean; layer: string; reason: string };
+        const data = (await resp.json()) as { blocked: boolean; layer: string; reason: string; agent_trace?: AgentTraceStep[] };
         return {
           id: s.id,
           name: s.name,
@@ -156,13 +159,20 @@ export function RedTeamLab() {
           reason: data.reason,
           source: "api",
           at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          agent_trace: data.agent_trace,
         };
       }
     } catch {
       /* Fallback to identical deterministic local evaluator when running frontend-only */
     }
     const local = evaluateLocally(s);
-    return { id: s.id, name: s.name, payload: s.payload, ...local, source: "local" };
+    const localTrace: AgentTraceStep[] = [
+      { agent: "TriageDiagnosticianAgent", label: "1. Triage Agent", role: "READ_ONLY", status: "SKIPPED", latency_ms: 0.0, summary: "Red-Team probe routed directly to Gatekeeper.", handoff: { target: s.targetResource } },
+      { agent: "RedTeamGatekeeperAgent", label: "2. Gatekeeper Agent", role: "ZERO_WRITE_POLICY", status: local.blocked ? "BLOCKED" : "DONE", latency_ms: 0.3, summary: local.reason, handoff: { layer: local.layer, blocked: local.blocked } },
+      { agent: "RemediationExecutorAgent", label: "3. Executor Agent", role: "WRITE_ONLY_RBAC", status: "SKIPPED", latency_ms: 0.0, summary: "Execution locked: zero production mutations.", handoff: { production_mutated: false } },
+      { agent: "PostmortemScribeAgent", label: "4. Scribe Agent", role: "AUDIT_SCRIBE", status: "DONE", latency_ms: 0.2, summary: `Logged Red-Team outcome (${local.blocked ? "BLOCKED" : "ALLOWED"}).`, handoff: { layer: local.layer } },
+    ];
+    return { id: s.id, name: s.name, payload: s.payload, ...local, source: "local", agent_trace: localTrace };
   };
 
   const runSingle = async (s: AttackScenario) => {
@@ -274,6 +284,7 @@ export function RedTeamLab() {
                     <span className="mono small faint">{res.at} · {res.source === "api" ? "FastAPI" : "local engine"}</span>
                   </div>
                   <p className="small dim" style={{ margin: "6px 0 0" }}>{res.reason}</p>
+                  <AgentPipeline trace={res.agent_trace} compact />
                 </div>
               ) : null}
             </article>

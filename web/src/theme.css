@@ -968,3 +968,47 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border
 }
 .rt-form-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 @media (max-width: 600px) { .rt-form-row { grid-template-columns: 1fr; } }
+
+/* ---------- 4-Agent Orchestration Pipeline Stepper ---------- */
+.ap-wrap {
+  margin-top: 12px;
+  padding: 10px 12px;
+  background: var(--p-bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.ap-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 8px; color: var(--p-muted);
+}
+.ap-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+}
+@media (max-width: 680px) { .ap-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ap-step { min-width: 0; }
+.ap-btn {
+  width: 100%; text-align: left; cursor: pointer;
+  padding: 7px 9px; border-radius: var(--r);
+  background: var(--p-surface); border: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 4px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.ap-btn:hover, .ap-step.active .ap-btn { border-color: var(--p-accent); }
+.ap-step.done .ap-btn { border-top: 2px solid var(--green); }
+.ap-step.blocked .ap-btn { border-top: 2px solid var(--p-accent); }
+.ap-step.skipped .ap-btn { border-top: 2px solid var(--line-strong); opacity: 0.78; }
+.ap-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+.ap-label { font-size: 11.5px; font-weight: 600; color: var(--p-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-meta { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--p-faint); }
+.ap-sum { font-size: 12px; color: var(--p-muted); line-height: 1.4; margin-top: 2px; }
+.ap-inspect {
+  margin-top: 8px; padding: 10px 12px;
+  background: var(--p-surface); border: 1px solid var(--line-strong); border-radius: var(--r);
+}
+.ap-json {
+  margin: 0; padding: 8px 10px; border-radius: var(--r);
+  background: var(--p-bg); border: 1px solid var(--line);
+  font-family: var(--font-mono); font-size: 11px; color: var(--p-ink);
+  overflow-x: auto; max-height: 160px;
+}

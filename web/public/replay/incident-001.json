@@ -212,7 +212,56 @@
    "execution_arn": "arn:Cluster:states:us-east-1:************:execution:AegisOps-remediate-local:1789925250",
    "contract_id": "4e43f023-ae75-4093-9083-9961f65dff9f",
    "turn_count": 1,
-   "last_channel": "typed"
+   "last_channel": "typed",
+   "agent_trace": [
+    {
+     "agent": "TriageDiagnosticianAgent",
+     "label": "1. Triage Agent",
+     "role": "READ_ONLY",
+     "status": "DONE",
+     "latency_ms": 0.8,
+     "summary": "Isolated 4/6 affected nodes; Auth Service healthy; suggested net.restore_ingress.",
+     "handoff": {
+      "alarm_name": "aegisops-prod-api-errors",
+      "blast_radius": "4/6"
+     }
+    },
+    {
+     "agent": "RedTeamGatekeeperAgent",
+     "label": "2. Gatekeeper Agent",
+     "role": "ZERO_WRITE_POLICY",
+     "status": "DONE",
+     "latency_ms": 0.4,
+     "summary": "VERDICT: APPROVED via active Sleep Contract.",
+     "handoff": {
+      "verdict": "APPROVED",
+      "mode": "sleep_contract"
+     }
+    },
+    {
+     "agent": "RemediationExecutorAgent",
+     "label": "3. Executor Agent",
+     "role": "WRITE_ONLY_RBAC",
+     "status": "DONE",
+     "latency_ms": 1.2,
+     "summary": "Executed net.restore_ingress & verified Prometheus OK (0.00% 5xx).",
+     "handoff": {
+      "action": "net.restore_ingress",
+      "verified": "Prometheus OK"
+     }
+    },
+    {
+     "agent": "PostmortemScribeAgent",
+     "label": "4. Scribe Agent",
+     "role": "AUDIT_SCRIBE",
+     "status": "DONE",
+     "latency_ms": 0.3,
+     "summary": "Compiled consent certificate, audit log, and Markdown postmortem.",
+     "handoff": {
+      "incident_id": "ac204738-b03e-4eea-986a-e704fbaaa45a"
+     }
+    }
+   ]
   },
   {
    "incident_id": "81b3da14-f59d-43be-b6cc-f404aa3deee5",
@@ -470,7 +519,56 @@
    "handled_by": "voice",
    "execution_arn": "arn:Cluster:states:us-east-1:************:execution:AegisOps-remediate-local:1789925175",
    "contract_readback_pending": null,
-   "contract_id": "4e43f023-ae75-4093-9083-9961f65dff9f"
+   "contract_id": "4e43f023-ae75-4093-9083-9961f65dff9f",
+   "agent_trace": [
+    {
+     "agent": "TriageDiagnosticianAgent",
+     "label": "1. Triage Agent",
+     "role": "READ_ONLY",
+     "status": "DONE",
+     "latency_ms": 0.8,
+     "summary": "Isolated 4/6 affected nodes; Auth Service healthy; suggested net.restore_ingress.",
+     "handoff": {
+      "alarm_name": "aegisops-prod-api-errors",
+      "blast_radius": "4/6"
+     }
+    },
+    {
+     "agent": "RedTeamGatekeeperAgent",
+     "label": "2. Gatekeeper Agent",
+     "role": "ZERO_WRITE_POLICY",
+     "status": "DONE",
+     "latency_ms": 0.4,
+     "summary": "VERDICT: APPROVED exact spoken phrase (96% conf).",
+     "handoff": {
+      "verdict": "APPROVED",
+      "mode": "voice_consent"
+     }
+    },
+    {
+     "agent": "RemediationExecutorAgent",
+     "label": "3. Executor Agent",
+     "role": "WRITE_ONLY_RBAC",
+     "status": "DONE",
+     "latency_ms": 1.2,
+     "summary": "Executed net.restore_ingress & verified Prometheus OK (0.00% 5xx).",
+     "handoff": {
+      "action": "net.restore_ingress",
+      "verified": "Prometheus OK"
+     }
+    },
+    {
+     "agent": "PostmortemScribeAgent",
+     "label": "4. Scribe Agent",
+     "role": "AUDIT_SCRIBE",
+     "status": "DONE",
+     "latency_ms": 0.3,
+     "summary": "Compiled consent certificate, audit log, and Markdown postmortem.",
+     "handoff": {
+      "incident_id": "81b3da14-f59d-43be-b6cc-f404aa3deee5"
+     }
+    }
+   ]
   }
  ],
  "turns": {

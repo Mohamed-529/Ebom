@@ -3,6 +3,7 @@ import type { Incident, Tally } from "../types";
 import { useCountUp } from "../motion";
 import { Marquee } from "./Marquee";
 import { Timeline } from "./Timeline";
+import { AgentPipeline } from "./AgentPipeline";
 
 const STATUS: Record<string, { label: string; cls: string; pulse?: boolean }> = {
   awaiting_engineer: { label: "awaiting your word", cls: "amber" },
@@ -120,6 +121,7 @@ export function IncidentCard({
         </span>
       </div>
       <div className="summary">{rca.summary ?? ""}</div>
+      <AgentPipeline trace={incident.agent_trace} compact />
       <div className="foot">
         <button
           className="btn ghost small"

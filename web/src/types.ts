@@ -38,6 +38,16 @@ export interface Proposal {
   expires_at: string;
 }
 
+export interface AgentTraceStep {
+  agent: string;
+  label: string;
+  role: string;
+  status: "DONE" | "BLOCKED" | "SKIPPED";
+  latency_ms: number;
+  summary: string;
+  handoff?: Record<string, unknown>;
+}
+
 export interface Incident {
   incident_id: string;
   alarm_name?: string;
@@ -48,6 +58,7 @@ export interface Incident {
   resolved_at?: string;
   executed_at?: string;
   execution_arn?: string;
+  agent_trace?: AgentTraceStep[];
   rca_json?: {
     status?: string;
     summary?: string;

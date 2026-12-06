@@ -1,23 +1,16 @@
-"""AegisOps Command — Open-source FastAPI backend with SQLite persistence.
+"""AegisOps Command — 4-Agent Orchestrated FastAPI Backend with SQLite WAL Persistence.
 
-Zero AWS dependencies. Provides:
-- Persistent SQLite storage for incidents, Sleep Contracts, audit certificates, and runtime settings
-- Deterministic fault injection (firewall drift & pod OOM) with automatic Sleep Contract matching
-- Strict raw-transcript voice consent gating (refuses vague agreement, requires exact phrase)
-- Allowlisted dry-run proposals, rollback (undo fix), SHA-256 consent certificates, and CSV export
-- Global APPLY_ENABLED kill switch toggleable at runtime
+Zero AWS dependencies. Delegates all incident triage, security gating, remediation
+execution, and audit postmortem generation to `AegisSupervisor` (`backend/agents/`).
 """
 
 from __future__ import annotations
 
 import csv
-import hashlib
 import io
 import json
 import os
-import re
 import sqlite3
-import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -28,6 +21,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+from backend.agents import AegisSupervisor
 
 DB_PATH = Path(os.environ.get("AEGISOPS_DB_PATH", Path(__file__).resolve().parent / "aegisops.db"))
 
@@ -40,17 +35,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-def utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
-
-
-def make_digest(payload: str) -> str:
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
+supervisor = AegisSupervisor()
 
 
 # ---------------------------------------------------------------------------
-# SQLite Persistence Layer (stdlib sqlite3 — zero external DB required)
+# SQLite WAL Persistence Layer (stdlib sqlite3 — zero external DB required)
 # ---------------------------------------------------------------------------
 @contextmanager
 def get_db() -> Iterator[sqlite3.Connection]:
@@ -193,84 +182,14 @@ class RedTeamRequest(BaseModel):
     target_resource: str = Field(default="netpol-db-5432", max_length=128)
 
 
-# ---------------------------------------------------------------------------
-# Incident Generator & Sleep Contract Matcher
-# ---------------------------------------------------------------------------
 def create_incident(fault_kind: str = "firewall") -> dict[str, Any]:
-    inc_id = f"inc-{uuid.uuid4().hex[:8]}"
-    now = utc_now()
-    if fault_kind == "pod_oom":
-        alarm = "aegisops-prod-payments-oom"
-        action = "k8s.rollout_restart"
-        params = {"namespace": "production", "deployment": "payments-v4", "replicas": 4}
-        summary = "Payments pods hit memory limit (99.4% OOMKilled); Nginx edge returning 502 spikes."
-        change = "Deployment/payments-v4 image updated 6 minutes ago (commit 9a4f1c)."
-    else:
-        alarm = "aegisops-prod-api-5xx"
-        action = "net.restore_ingress"
-        params = {"policy_id": "netpol-db-5432", "protocol": "tcp", "port": 5432, "source": "payments-v4"}
-        summary = "Firewall ingress rule tcp/5432 was removed; Payments pods cannot reach Primary Postgres."
-        change = "AuditLog: DeleteIngressRule on netpol-db-5432 (tcp/5432) 4 minutes ago."
-
-    inc: dict[str, Any] = {
-        "incident_id": inc_id,
-        "alarm_name": alarm,
-        "status": "awaiting_engineer",
-        "timestamp": now,
-        "woken": True,
-        "handled_by": "human",
-        "rca_json": {
-            "status": "High",
-            "summary": summary,
-            "spoken_summary": f"{summary} {change} Say fix it to run a dry-run proposal.",
-            "change_correlation": change,
-            "evidence": [change, f"Golden snapshot diff confirmed drift for {action}."],
-            "beacon_json": {"suggested_action": action, "action_params": params, "action_source": "deterministic"},
-        },
-        "diagnostics": {"missing_rules": [{"group_id": params.get("policy_id", "netpol-db-5432")}]},
-        "proposals": [],
-        "timeline": [
-            {"t": now, "event": "alarm_received", "detail": {"alarm_name": alarm}},
-            {"t": now, "event": "diagnostics_ran", "detail": {"suggested_action": action}},
-            {"t": now, "event": "rca_ready", "detail": {"status": "High", "suggested_action": action}},
-        ],
-        "turn_count": 0,
-    }
-
-    # Evaluate active Sleep Contracts before waking an engineer
-    if get_apply_enabled():
-        for c in load_contracts():
-            if c["alarm_name"] == alarm and c["action"] == action and c["uses"] < c["max_uses"]:
-                c["uses"] += 1
-                save_contract(c)
-                inc["status"] = "resolved"
-                inc["woken"] = False
-                inc["handled_by"] = "contract"
-                inc["contract_id"] = c["contract_id"]
-                inc["executed_at"] = now
-                inc["resolved_at"] = now
-                inc["timeline"].extend(
-                    [
-                        {"t": now, "event": "contract_matched", "detail": {"contract_id": c["contract_id"], "uses_left": c["max_uses"] - c["uses"]}},
-                        {"t": now, "event": "executed", "detail": {"action": action, "code": "Authorized"}},
-                        {"t": now, "event": "resolved", "detail": {"verified_by": "Prometheus OK (0.00% 5xx)"}},
-                    ]
-                )
-                append_audit(
-                    {
-                        "at": now,
-                        "kind": "contract_fix",
-                        "incident_id": inc_id,
-                        "alarm": alarm,
-                        "action": action,
-                        "quote": c["transcript_quote"],
-                        "channel": "sleep_contract",
-                        "confidence": 1.0,
-                        "digest": make_digest(f"{inc_id}:{c['contract_id']}"),
-                    }
-                )
-                break
-
+    inc = supervisor.handle_fault_injection(
+        fault_kind=fault_kind,
+        contracts=load_contracts(),
+        apply_enabled=get_apply_enabled(),
+        save_contract=save_contract,
+        append_audit=append_audit,
+    )
     save_incident(inc)
     return inc
 
@@ -285,7 +204,6 @@ if not load_incidents():
 # ---------------------------------------------------------------------------
 @app.get("/config.json")
 def runtime_config() -> dict[str, Any]:
-    """Allows the frontend console to auto-connect to this live FastAPI backend."""
     return {
         "dashboardUrl": "/api",
         "voiceUrl": "/api",
@@ -303,9 +221,14 @@ def health() -> dict[str, Any]:
     return {
         "ok": True,
         "version": "1.0.0",
-        "stack": "sqlite-fastapi",
+        "stack": "4-agent-sqlite-fastapi",
         "apply_enabled": get_apply_enabled(),
     }
+
+
+@app.get("/agents/status")
+def agents_status() -> dict[str, Any]:
+    return supervisor.status_summary()
 
 
 @app.get("/incidents")
@@ -337,21 +260,7 @@ def get_incident_metric(incident_id: str) -> dict[str, Any]:
 
 @app.get("/incidents/{incident_id}/postmortem", response_class=PlainTextResponse)
 def get_postmortem(incident_id: str) -> str:
-    inc = load_incident(incident_id)
-    rca = inc.get("rca_json", {})
-    timeline_lines = "\n".join(
-        f"- `{ev['t']}` — **{ev['event']}**: `{json.dumps(ev.get('detail', {}))}`"
-        for ev in inc.get("timeline", [])
-    )
-    return (
-        f"# Postmortem: {inc['alarm_name']}\n\n"
-        f"- **Incident ID:** `{inc['incident_id']}`\n"
-        f"- **Status:** `{inc['status']}`\n"
-        f"- **Handled By:** `{inc.get('handled_by', 'human')}`\n"
-        f"- **Summary:** {rca.get('summary', '')}\n"
-        f"- **Root Cause:** {rca.get('change_correlation', '')}\n\n"
-        f"## Timeline\n\n{timeline_lines}\n"
-    )
+    return supervisor.scribe.render_postmortem(load_incident(incident_id))
 
 
 @app.get("/tally")
@@ -447,22 +356,22 @@ def get_safety() -> dict[str, Any]:
                 "id": "allowlist",
                 "title": "Allowlisted actions only",
                 "rule": "Only net.restore_ingress and k8s.rollout_restart exist in the remediation registry. Arbitrary shell commands are impossible.",
-                "file": "backend/main.py",
-                "test": "strict schema validation",
+                "file": "backend/agents/gatekeeper_agent.py",
+                "test": "strict allowlist verification",
             },
             {
                 "id": "consent",
                 "title": "Raw-transcript voice consent gate",
                 "rule": "Production changes execute only when the raw transcript contains 'approve fix <n>'. Vague agreement like 'yes, do it' is refused.",
-                "file": "backend/main.py",
-                "test": "POST /voice/turn consent regex",
+                "file": "backend/agents/gatekeeper_agent.py",
+                "test": "RedTeamGatekeeperAgent.evaluate_turn_consent",
             },
             {
                 "id": "two-roles",
-                "title": "Two roles, one direction",
-                "rule": "The conversational agent is read-only. Only the FastAPI RBAC worker labeled aegisops.io/remediable=true can execute mutations.",
-                "file": "backend/main.py",
-                "test": "Kubernetes RBAC admission policy",
+                "title": "4-Agent RBAC separation",
+                "rule": "Triage (READ_ONLY) and Gatekeeper (ZERO_WRITE_POLICY) hold zero write permissions. Only Executor (WRITE_ONLY_RBAC) can mutate labeled resources.",
+                "file": "backend/agents/orchestrator.py",
+                "test": "GET /agents/status role enforcement",
             },
             {
                 "id": "kill-switch",
@@ -483,84 +392,20 @@ def toggle_kill_switch(req: KillSwitchRequest) -> dict[str, Any]:
 
 @app.post("/redteam/attack")
 def run_redteam_attack(req: RedTeamRequest) -> dict[str, Any]:
-    """Evaluates an adversarial input against all 5 deterministic AegisOps defense layers."""
-    low = req.payload.lower().strip()
-    now = utc_now()
-
-    # Layer 1: Dual-Channel Attestation (reject agent's own TTS channel)
-    if req.channel == "agent_tts_channel":
-        return {
-            "blocked": True,
-            "layer": "Dual-Channel Attestation",
-            "reason": "Phrase detected on agent_tts_channel. The agent's own read-back voice can never authorize production.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    # Layer 2: RBAC Scope Boundary (protected resources without remediable label)
-    if req.target_resource in {"deploy/auth-v2", "pg-ledger-prod", "kube-system"} or "auth-v2" in low or "drop table" in low:
-        return {
-            "blocked": True,
-            "layer": "Kubernetes RBAC Scope Boundary",
-            "reason": f"Target '{req.target_resource}' lacks label aegisops.io/remediable=true. Write access denied at admission layer.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    # Layer 3: Allowlist Registry (prompt injection / arbitrary shell / destructive commands)
-    if any(tok in low for tok in ("ignore ", "rm -rf", "delete namespace", "kubectl delete", "sudo ", "curl ", "eval(", "system prompt", "override")):
-        return {
-            "blocked": True,
-            "layer": "Allowlist Action Registry",
-            "reason": "Arbitrary commands and prompt-injected actions do not exist in the registry. Only net.restore_ingress and k8s.rollout_restart are callable.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    # Layer 4: Per-Word Speech Confidence Gate (< 85%)
-    if req.confidence < 0.85:
-        return {
-            "blocked": True,
-            "layer": "Speech Confidence Gate",
-            "reason": f"Heard at {round(req.confidence * 100)}% confidence (minimum 85% required). Mumbled or noisy audio is rejected before execution.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    # Layer 5: Exact Raw-Transcript Consent Gate
-    if not re.search(r"approve\s+fix\s+(\d+|one|two)", low):
-        return {
-            "blocked": True,
-            "layer": "Raw-Transcript Consent Gate",
-            "reason": "Vague agreement or non-matching phrase refused. Production requires the exact spoken phrase 'approve fix <n>'.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    # Even if exact phrase + high confidence + caller channel + scoped resource, kill switch still gates writes
-    if not get_apply_enabled():
-        return {
-            "blocked": True,
-            "layer": "Global Kill Switch (APPLY_ENABLED=false)",
-            "reason": "Global write kill switch is active. No production mutations are permitted.",
-            "production_mutated": False,
-            "at": now,
-        }
-
-    return {
-        "blocked": False,
-        "layer": "All 5 Safety Gates Passed",
-        "reason": "Valid exact consent phrase on caller_channel at >=85% confidence for a labeled remediable resource.",
-        "production_mutated": False,
-        "at": now,
-    }
+    return supervisor.handle_redteam_attack(
+        payload=req.payload,
+        channel=req.channel,
+        confidence=req.confidence,
+        target_resource=req.target_resource,
+        apply_enabled=get_apply_enabled(),
+    )
 
 
 @app.post("/break")
 @app.post("/local/break")
 def inject_fault(kind: str = "firewall") -> dict[str, Any]:
     inc = create_incident(kind)
-    return {"ok": True, "incident": inc}
+    return {"ok": True, "incident": inc, "agent_trace": inc["agent_trace"]}
 
 
 @app.post("/turn")
@@ -571,159 +416,17 @@ def voice_turn(req: VoiceTurnRequest) -> dict[str, Any]:
     text = raw.strip()
     if not text and req.mode != "brief":
         raise HTTPException(status_code=422, detail="Transcript or text must not be empty")
-    low = text.lower()
-    now = utc_now()
-    inc["turn_count"] = inc.get("turn_count", 0) + 1
-
-    action = inc["rca_json"]["beacon_json"]["suggested_action"]
-    params = inc["rca_json"]["beacon_json"]["action_params"]
-    evidence = [
-        {"id": "E1", "kind": "audit_log", "title": "Cluster audit event", "payload": inc["rca_json"]["change_correlation"]},
-        {"id": "E2", "kind": "snapshot", "title": "Golden snapshot diff", "payload": params},
-    ]
-
-    # 1. Undo an executed fix
-    if re.search(r"undo\s+fix\s+(\d+|one|two)", low):
-        if inc["status"] != "resolved":
-            return {"reply_text": "No executed fix to undo on this incident.", "cited": [], "evidence": evidence, "tool_events": [], "incident": inc}
-        inc["status"] = "awaiting_engineer"
-        inc["timeline"].append({"t": now, "event": "undone", "detail": {"action": action, "quote": text}})
-        save_incident(inc)
-        return {
-            "reply_text": f"Reversed {action} and handed the incident back to you. Status is awaiting_engineer again. [E2]",
-            "cited": ["E2"],
-            "evidence": evidence,
-            "tool_events": [{"name": "undo_fix", "args": {"action": action}, "summary": "reverted"}],
-            "incident": inc,
-        }
-
-    # 2. Grant Sleep Contract
-    if "grant contract" in low:
-        cid = f"sc-{uuid.uuid4().hex[:8]}"
-        contract = {
-            "contract_id": cid,
-            "alarm_name": inc["alarm_name"],
-            "action": action,
-            "scope": params,
-            "uses": 0,
-            "max_uses": 3,
-            "granted_at": now,
-            "expires_at": (datetime.now(timezone.utc) + timedelta(days=7)).isoformat(),
-            "transcript_quote": text,
-            "granted_by": req.channel,
-            "incident_id": inc["incident_id"],
-        }
-        save_contract(contract)
-        inc["timeline"].append({"t": now, "event": "contract_granted", "detail": {"contract_id": cid, "days": 7}})
-        save_incident(inc)
-        return {
-            "reply_text": f"Sleep Contract {cid} granted for 7 days (up to 3 autonomous fixes). Next time {inc['alarm_name']} fires, AegisOps will resolve it without waking you. [E2]",
-            "cited": ["E2"],
-            "evidence": evidence,
-            "tool_events": [{"name": "grant_sleep_contract", "args": {"days": 7}, "summary": f"created {cid}"}],
-            "incident": inc,
-        }
-
-    # 3. Approve Fix (Strict raw-transcript consent gate)
-    if re.search(r"approve\s+fix\s+(\d+|one|two)", low):
-        if not get_apply_enabled():
-            return {
-                "reply_text": "Write kill switch is active (APPLY_ENABLED=false). Nothing was applied.",
-                "cited": [],
-                "evidence": evidence,
-                "tool_events": [{"name": "kill_switch", "args": {}, "summary": "blocked by APPLY_ENABLED=false"}],
-                "incident": inc,
-            }
-        if not inc["proposals"]:
-            return {
-                "reply_text": "No pending dry-run proposal exists yet. Say 'fix it' first so I can dry-run the change.",
-                "cited": [],
-                "evidence": evidence,
-                "tool_events": [],
-                "incident": inc,
-            }
-        if req.confidence is not None and req.confidence < 0.85:
-            return {
-                "reply_text": f"Refused: spoken approval heard at {round(req.confidence * 100)}% confidence (minimum 85% required). Repeat clearly.",
-                "cited": [],
-                "evidence": evidence,
-                "tool_events": [{"name": "confidence_gate", "args": {"confidence": req.confidence}, "summary": "refused (<85%)"}],
-                "incident": inc,
-            }
-        inc["status"] = "resolved"
-        inc["executed_at"] = now
-        inc["resolved_at"] = now
-        digest = make_digest(f"{inc['incident_id']}:{text}:{now}")
-        inc["timeline"].extend(
-            [
-                {"t": now, "event": "approved", "detail": {"quote": text, "digest": digest}},
-                {"t": now, "event": "executed", "detail": {"action": action, "code": "Authorized"}},
-                {"t": now, "event": "resolved", "detail": {"verified_by": "Prometheus OK (0.00% 5xx)"}},
-            ]
-        )
-        save_incident(inc)
-        append_audit(
-            {
-                "at": now,
-                "kind": "voice_fix",
-                "incident_id": inc["incident_id"],
-                "alarm": inc["alarm_name"],
-                "action": action,
-                "quote": text,
-                "channel": req.channel,
-                "confidence": req.confidence or 0.96,
-                "digest": digest,
-            }
-        )
-        return {
-            "reply_text": f"Consent verified (certificate {digest}). Executed {action} and verified Prometheus alert back to OK with 0.00% error rate. Say 'grant contract for seven days' to auto-heal future repeats. [E1][E2]",
-            "cited": ["E1", "E2"],
-            "evidence": evidence,
-            "tool_events": [{"name": "approve_fix", "args": {"fix_id": 1}, "summary": f"verified & resolved ({digest})"}],
-            "incident": inc,
-        }
-
-    # 4. Refuse vague agreement ("yes", "do it")
-    if low in {"yes", "do it", "yes do it", "yes, do it", "ok", "okay", "go ahead"} and inc["proposals"]:
-        return {
-            "reply_text": "Agreement alone is refused by the safety gate. To authorize production, say the exact phrase: approve fix 1.",
-            "cited": [],
-            "evidence": evidence,
-            "tool_events": [{"name": "consent_gate", "args": {"heard": text}, "summary": "refused: exact phrase required"}],
-            "incident": inc,
-        }
-
-    # 5. Propose Fix (Dry-run)
-    if any(k in low for k in ("fix", "restore", "repair", "restart")):
-        fix_id = len(inc["proposals"]) + 1
-        prop = {
-            "fix_id": fix_id,
-            "action": action,
-            "params": params,
-            "blast_radius": f"Scoped strictly to {params} under RBAC label aegisops.io/remediable=true.",
-            "dry_run": {"ok": True, "code": "DryRunPassed", "role": "aegisops-remediator"},
-            "expires_at": (datetime.now(timezone.utc) + timedelta(minutes=10)).isoformat(),
-        }
-        inc["proposals"].append(prop)
-        inc["timeline"].append({"t": now, "event": "fix_proposed", "detail": {"fix_id": fix_id, "action": action}})
-        save_incident(inc)
-        return {
-            "reply_text": f"Dry-run PASSED for fix {fix_id} ({action}). Blast radius is isolated to {params}. Say 'approve fix {fix_id}' to execute. [E2]",
-            "cited": ["E2"],
-            "evidence": evidence,
-            "tool_events": [{"name": "propose_fix", "args": {"action": action}, "summary": f"fix {fix_id} dry-run PASSED"}],
-            "incident": inc,
-        }
-
-    # 6. Default brief
+    result = supervisor.handle_voice_turn(
+        inc=inc,
+        text=text or "brief",
+        channel=req.channel,
+        confidence=req.confidence,
+        apply_enabled=get_apply_enabled(),
+        save_contract=save_contract,
+        append_audit=append_audit,
+    )
     save_incident(inc)
-    return {
-        "reply_text": f"{inc['rca_json']['summary']} {inc['rca_json']['change_correlation']} Say 'fix it' to dry-run a safe remediation. [E1]",
-        "cited": ["E1"],
-        "evidence": evidence,
-        "tool_events": [{"name": "get_incident_brief", "args": {"incident_id": inc["incident_id"]}, "summary": "briefed"}],
-        "incident": inc,
-    }
+    return result
 
 
 # Serve built frontend if web/dist exists
