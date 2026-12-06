@@ -13,7 +13,7 @@ const TURN_TIMEOUT_MS = 50_000;
 
 async function request<T>(url: string, init: RequestInit = {}, passcode?: string, timeoutMs = READ_TIMEOUT_MS): Promise<T> {
   const headers: Record<string, string> = { "content-type": "application/json", ...(init.headers as Record<string, string>) };
-  if (passcode) headers["x-beacon-passcode"] = passcode;
+  if (passcode) headers["x-aegisops-passcode"] = passcode;
   const ctl = new AbortController();
   const timer = window.setTimeout(() => ctl.abort(), timeoutMs);
   let resp: Response;
@@ -33,7 +33,8 @@ async function request<T>(url: string, init: RequestInit = {}, passcode?: string
     body = { error: text };
   }
   if (!resp.ok) {
-    const msg = (body as { error?: string } | null)?.error || `${resp.status} ${resp.statusText}`;
+    const errObj = body as { error?: string; detail?: string } | null;
+    const msg = errObj?.error || errObj?.detail || `${resp.status} ${resp.statusText}`;
     throw new ApiError(resp.status, msg);
   }
   return body as T;

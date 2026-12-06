@@ -1,17 +1,13 @@
-/** Runtime config served at /config.json (CachingDisabled on CloudFront), so URLs never need a rebuild. */
+/** Runtime config served at /config.json so the console auto-connects when FastAPI is running. */
 export interface Config {
   voiceUrl: string;
   dashboardUrl: string;
   region: string;
   sttLanguage: string;
-  voiceBackend: "aws" | "assemblyai";
+  voiceBackend: "webspeech" | "assemblyai";
   archivedIncidentId: string;
   replay: boolean;
-  /** The AWS cascade needs Bedrock inference. An account without it answers
-      "Operation not allowed" on the first turn, so the comparison is offered
-      only where it can actually run. */
   cascadeEnabled: boolean;
-  /** `make local`: the whole product against moto in one process. */
   local: boolean;
   localPasscode: string;
 }
@@ -19,11 +15,11 @@ export interface Config {
 const DEFAULTS: Config = {
   voiceUrl: "",
   dashboardUrl: "",
-  region: "us-east-1",
+  region: "local",
   sttLanguage: "en-IN",
-  voiceBackend: "aws",
+  voiceBackend: "webspeech",
   archivedIncidentId: "",
-  cascadeEnabled: true,
+  cascadeEnabled: false,
   replay: false,
   local: false,
   localPasscode: "",
@@ -37,9 +33,12 @@ export async function loadConfig(): Promise<Config> {
   let fetched: Partial<Config> = {};
   try {
     const resp = await fetch("/config.json", { cache: "no-store" });
-    if (resp.ok) fetched = await resp.json();
+    const ct = resp.headers.get("content-type") ?? "";
+    if (resp.ok && ct.includes("application/json")) {
+      fetched = (await resp.json()) as Partial<Config>;
+    }
   } catch {
-    /* no config: local dev or replay */
+    /* Backend offline: gracefully fall back to offline replay mode */
   }
   const env = import.meta.env as Record<string, string | undefined>;
   const lang = params.get("lang");

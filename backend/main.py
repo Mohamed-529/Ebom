@@ -54,9 +54,10 @@ def make_digest(payload: str) -> str:
 # ---------------------------------------------------------------------------
 @contextmanager
 def get_db() -> Iterator[sqlite3.Connection]:
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=15.0)
     conn.row_factory = sqlite3.Row
     try:
+        conn.execute("PRAGMA journal_mode=WAL;")
         yield conn
         conn.commit()
     finally:
@@ -172,7 +173,10 @@ def load_audit() -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 class VoiceTurnRequest(BaseModel):
     incident_id: str = Field(..., min_length=1)
-    transcript: str = Field(..., min_length=1, max_length=2000)
+    transcript: str | None = Field(default=None, max_length=2000)
+    text: str | None = Field(default=None, max_length=2000)
+    session_id: str | None = Field(default=None, max_length=128)
+    mode: str | None = Field(default="chat", max_length=32)
     channel: str = Field(default="typed", max_length=32)
     confidence: float | None = Field(default=0.96, ge=0.0, le=1.0)
 
@@ -355,6 +359,7 @@ def list_contracts() -> dict[str, Any]:
     return {"contracts": load_contracts()}
 
 
+@app.delete("/contracts/{contract_id}")
 @app.post("/contracts/{contract_id}/revoke")
 def revoke_contract(contract_id: str) -> dict[str, Any]:
     if not delete_contract(contract_id):
@@ -363,7 +368,9 @@ def revoke_contract(contract_id: str) -> dict[str, Any]:
 
 
 @app.get("/audit")
-def list_audit() -> dict[str, Any]:
+def list_audit(format: str | None = None) -> Any:
+    if format == "csv":
+        return export_audit_csv()
     rows = load_audit()
     return {"rows": rows, "count": len(rows)}
 
@@ -387,6 +394,7 @@ def export_audit_csv() -> PlainTextResponse:
 
 
 @app.get("/report")
+@app.get("/report/latest")
 def morning_report(night: str | None = None) -> dict[str, Any]:
     incidents = load_incidents()
     contracts = load_contracts()
@@ -531,16 +539,21 @@ def run_redteam_attack(req: RedTeamRequest) -> dict[str, Any]:
     }
 
 
+@app.post("/break")
 @app.post("/local/break")
 def inject_fault(kind: str = "firewall") -> dict[str, Any]:
     inc = create_incident(kind)
     return {"ok": True, "incident": inc}
 
 
+@app.post("/turn")
 @app.post("/voice/turn")
 def voice_turn(req: VoiceTurnRequest) -> dict[str, Any]:
     inc = load_incident(req.incident_id)
-    text = req.transcript.strip()
+    raw = req.transcript if req.transcript is not None else (req.text if req.text is not None else "")
+    text = raw.strip()
+    if not text and req.mode != "brief":
+        raise HTTPException(status_code=422, detail="Transcript or text must not be empty")
     low = text.lower()
     now = utc_now()
     inc["turn_count"] = inc.get("turn_count", 0) + 1

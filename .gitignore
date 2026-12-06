@@ -215,4 +215,5 @@ tests/fixtures/real/*.log
 .venv/
 .taste-skill/
 .agents/
+.bug-hunter/
 *.db
