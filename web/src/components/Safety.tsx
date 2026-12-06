@@ -81,7 +81,6 @@ function ControlsProof({ safety }: { safety: SafetyData | null }) {
           <>
             <div className="faq-ask">{c.title}</div>
             <div className="faq-bubble">
-              <p>{c.rule}</p>
               {c.id === "two-roles" ? (
                 <pre className="mono small">{RBAC_POLICY}</pre>
               ) : null}
@@ -117,26 +116,21 @@ export function Safety({ safety }: { safety: SafetyData | null }) {
   return (
     <div className="stack">
       <Marquee />
-      <div className="banner">
-        Consent is decided here, against the transcript the <b>AssemblyAI Voice Agent API</b> produced — never against the argument the model wrote. Everything below bounds what that consent is allowed to reach.
-      </div>
       <div className="panel">
         <div className="panel-h">
           <h2>Kill switch</h2>
-          <span className="meta">APPLY_ENABLED per function</span>
+          <span className="meta">APPLY_ENABLED</span>
         </div>
         <div className="panel-b row">
           {(["triage", "voice", "remediate"] as const).map((k) => {
             const v = flags[k];
             return (
               <span key={k} className={`pill ${v === true ? "green" : v === false ? "red" : "dim"}`}>
-                {k}: {v === true ? "writes allowed" : v === false ? "writes blocked" : "unknown"}
+                {k}: {v === true ? "ENABLED" : v === false ? "BLOCKED" : "UNKNOWN"}
               </span>
             );
           })}
-          <span className="faint small">
-            <code className="mono">make apply-off</code> flips all three; nothing can execute until <code className="mono">make apply-on</code>.
-          </span>
+          <span className="pill dim mono">CLI · make apply-off / make apply-on</span>
         </div>
       </div>
 

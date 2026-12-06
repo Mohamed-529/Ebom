@@ -24,15 +24,22 @@ export function Contracts({
   onReplay?: () => void;
 }) {
   const [confirm, setConfirm] = useState<string | null>(null);
+  const onTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const rx = ((e.clientY - r.top) / r.height - 0.5) * -5;
+    const ry = ((e.clientX - r.left) / r.width - 0.5) * 5;
+    e.currentTarget.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+  };
+  const resetTilt = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.currentTarget.style.setProperty("--rx", "0deg");
+    e.currentTarget.style.setProperty("--ry", "0deg");
+  };
   return (
     <div className="stack">
-      <div className="banner">
-        ☾ A Sleep Contract is a standing approval you grant by voice: one alarm, one allowlisted action, exact resources, a use count, an expiry — and your own words as the record, transcribed by AssemblyAI and replayable on the Audit page. Agreement is not enough: only the exact grant phrase creates one.
-      </div>
       {contracts.length === 0 ? (
         <div className="empty">
-          <h3>No contracts yet.</h3>
-          <p>After AegisOps verifies a fix, it asks whether to handle the same alarm autonomously next time. Saying yes, then the grant phrase, creates one.</p>
+          <h3>0 ACTIVE CONTRACTS</h3>
           {onReplay ? (
             <button type="button" className="btn primary" onClick={onReplay}>
               ▶ View the archived night
@@ -42,7 +49,7 @@ export function Contracts({
       ) : (
         <div className="grid2">
           {contracts.map((c) => (
-            <div key={c.contract_id} className="contract">
+            <div key={c.contract_id} className="contract tilt-3d" onMouseMove={onTilt} onMouseLeave={resetTilt}>
               <div className="row">
                 <span className="pill lilac">{countdown(c.expires_at, now)}</span>
                 <span className="meter" aria-label={`${c.max_uses - c.uses} of ${c.max_uses} uses left`}>

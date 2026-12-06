@@ -1012,3 +1012,213 @@ kbd { font-family: var(--font-mono); font-size: 10.5px; padding: 1px 5px; border
   font-family: var(--font-mono); font-size: 11px; color: var(--p-ink);
   overflow-x: auto; max-height: 160px;
 }
+
+/* ---------- 3D Visual Telemetry Cockpit & Auto-Orbiting Carousel ---------- */
+.cockpit-home {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 36px;
+}
+.cockpit-hero {
+  display: flex !important;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  gap: 24px;
+  padding: 24px 0 12px;
+}
+.cockpit-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.cockpit-top .hero-h {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.cockpit-top .hero-cta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* 3D Perspective Orbit Stage */
+.orbit-stage {
+  position: relative;
+  height: 320px;
+  width: 100%;
+  perspective: 1200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--r-card);
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 74, 31, 0.08), transparent 62%),
+    repeating-linear-gradient(90deg, rgba(24, 25, 27, 0.03) 0 1px, transparent 1px 48px),
+    var(--p-bg);
+}
+.orbit-ring {
+  position: relative;
+  width: 300px;
+  height: 230px;
+  transform-style: preserve-3d;
+  animation: orbitSpin 26s linear infinite;
+  will-change: transform;
+}
+.orbit-stage.paused .orbit-ring {
+  animation-play-state: paused;
+}
+@keyframes orbitSpin {
+  from { transform: rotateX(-5deg) rotateY(0deg); }
+  to   { transform: rotateX(-5deg) rotateY(-360deg); }
+}
+
+.orbit-card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 18px 36px rgba(24, 25, 27, 0.08);
+  text-decoration: none;
+  color: var(--p-ink);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateY(calc(var(--card-i) * 90deg)) translateZ(290px);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+.orbit-card:hover {
+  border-color: var(--p-accent);
+  box-shadow: 0 20px 44px rgba(255, 74, 31, 0.16);
+  background: #ffffff;
+}
+.orb-title {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--p-ink);
+  margin-top: 6px;
+}
+.orb-svg {
+  width: 100%;
+  height: 76px;
+  display: block;
+}
+.orb-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.orb-metric {
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--p-accent);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Micro-Telemetry KPI Strip */
+.cockpit-kpis {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.cockpit-kpis .stat {
+  padding: 16px 18px;
+  border-radius: var(--r-card);
+  background: var(--p-surface);
+  border: 1px solid var(--line);
+}
+.cockpit-kpis .stat .n {
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: var(--p-ink);
+  font-variant-numeric: tabular-nums;
+}
+.cockpit-kpis .stat .l {
+  margin-top: 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--p-muted);
+}
+
+/* Interactive 3D Mouse-Tracking Tilt & Active-Agent Border Pulses */
+.tilt-3d {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), border-color 0.15s ease, box-shadow 0.2s ease;
+  will-change: transform;
+}
+.tilt-3d:hover {
+  box-shadow: 0 12px 28px rgba(24, 25, 27, 0.08);
+}
+
+.json-pill {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--p-surface);
+  color: var(--p-ink);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.json-pill:hover, .json-pill.on {
+  border-color: var(--p-accent);
+  background: var(--p-accent-soft);
+  color: var(--p-accent);
+}
+
+@keyframes agentPulseGreen {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.18); }
+  50%      { box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.06); }
+}
+@keyframes agentPulseRed {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 74, 31, 0.24); }
+  50%      { box-shadow: 0 0 0 4px rgba(255, 74, 31, 0.08); }
+}
+.ap-step.done .ap-btn {
+  animation: agentPulseGreen 2.8s ease-in-out infinite;
+}
+.ap-step.blocked .ap-btn {
+  animation: agentPulseRed 2.2s ease-in-out infinite;
+}
+
+@media (max-width: 760px) {
+  .cockpit-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .orbit-stage { height: auto; perspective: none; padding: 14px; }
+  .orbit-ring {
+    width: 100%; height: auto; animation: none; transform: none;
+    display: grid; grid-template-columns: 1fr; gap: 12px;
+  }
+  .orbit-card { position: static; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .orbit-stage { height: auto; perspective: none; padding: 16px; }
+  .orbit-ring {
+    width: 100%; height: auto; animation: none; transform: none;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;
+  }
+  .orbit-card { position: static; transform: none; }
+  .tilt-3d { transform: none !important; }
+  .ap-step.done .ap-btn, .ap-step.blocked .ap-btn { animation: none; }
+}

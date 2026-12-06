@@ -203,15 +203,15 @@ function buildGraph(mode: TopologyMode, incident: Incident | null): { nodes: Top
 
   const affectedCount = nodes.filter((n) => n.inBlastRadius).length;
   const summary = isSgFault
-    ? "Blast radius isolated to 4 nodes (Firewall tcp/5432 revoked → Payments Pods → Nginx Edge Proxy). Auth Service unaffected."
+    ? "FIREWALL DRIFT · TCP/5432 · 4/6 IMPACTED · AUTH ISOLATED"
     : isEcsFault
-      ? "Blast radius isolated to 2 nodes (Payments Pods CrashLoop → Nginx Edge Proxy 502s). Postgres & Auth unaffected."
+      ? "POD OOM · CRASHLOOP · 2/6 IMPACTED · DB/AUTH ISOLATED"
       : isHealing
-        ? "Voice consent verified (“approve fix one”). FastAPI worker applying fix & verifying Prometheus recovery…"
+        ? "VOICE VERIFIED · APPLYING ALLOWLISTED FIX"
         : isContract
-          ? "Autonomous Sleep Contract resolved repeat drift in 28s with zero engineers woken."
+          ? "SLEEP CONTRACT · AUTO-HEALED 28s · 0 WOKEN"
           : isHealthy
-            ? "All 6 open-source production nodes healthy. Golden snapshot matches live infrastructure."
+            ? "6/6 NOMINAL · GOLDEN SNAPSHOT MATCH"
             : "";
 
   return { nodes, edges, summary, affectedCount };
@@ -282,10 +282,7 @@ export function TopologyMap({
     <section className={`topo-wrap${compact ? " compact" : ""}`}>
       {!compact ? (
         <div className="page-h">
-          <h1 className="display">Service topology and blast radius</h1>
-          <p className="lede">
-            Live dependency graph synced with active incidents. Inject a fault to trace cascade propagation, then run voice-verified remediation to watch closed-loop healing.
-          </p>
+          <h1 className="display">Blast-Radius Topology</h1>
         </div>
       ) : null}
 
@@ -514,8 +511,6 @@ export function TopologyMap({
                 <dt>rbac write scope</dt>
                 <dd>{selected.tagScoped ? "aegisops.io/remediable=true" : "read-only (protected)"}</dd>
               </dl>
-
-              <p className="topo-detail">{selected.detail}</p>
 
               <div className="row" style={{ marginTop: "auto", paddingTop: 12 }}>
                 <a className="btn small" href="#board">

@@ -427,7 +427,7 @@ export default function App() {
                   <button className="btn primary" type="submit">
                     Unlock voice
                   </button>
-                  <span className="faint small">reads are public · talking and approving need the passcode</span>
+                  <span className="mono faint small">WRITE AUTH</span>
                 </div>
               </form>
             ) : null}
@@ -641,10 +641,7 @@ export default function App() {
       ) : route === "notfound" ? (
         <main id="main-content" key="notfound" className="main">
           <div className="empty notfound">
-            <h3>Nothing here.</h3>
-            <p>
-              There is no page at <code className="mono">#{window.location.hash.replace("#", "")}</code>. The night is elsewhere:
-            </p>
+            <h3>404 · NOT FOUND</h3>
             <div className="row">
               <a className="btn primary" href="#board">
                 Command Board
@@ -667,8 +664,7 @@ export default function App() {
       ) : (
         <main id="main-content" key="safety" className="main">
           <div className="page-h">
-            <h1 className="display">Two RBAC roles, one direction</h1>
-            <p className="lede">What AegisOps is allowed to execute, proven by automated safety tests, and the kill switch that halts every write path.</p>
+            <h1 className="display">RBAC &amp; Kill Switch</h1>
           </div>
           <Safety safety={safety} />
         </main>

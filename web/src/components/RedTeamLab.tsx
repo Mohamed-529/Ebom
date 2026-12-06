@@ -209,13 +209,23 @@ export function RedTeamLab() {
   const testedCount = Object.keys(results).length;
   const blockedCount = Object.values(results).filter((r) => r.blocked).length;
 
+  const onTilt = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const rx = ((e.clientY - r.top) / r.height - 0.5) * -4;
+    const ry = ((e.clientX - r.left) / r.width - 0.5) * 4;
+    e.currentTarget.style.setProperty("--rx", `${rx.toFixed(2)}deg`);
+    e.currentTarget.style.setProperty("--ry", `${ry.toFixed(2)}deg`);
+  };
+  const resetTilt = (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.setProperty("--rx", "0deg");
+    e.currentTarget.style.setProperty("--ry", "0deg");
+  };
+
   return (
-    <section className="stack" style={{ gap: 20 }}>
-      <div className="page-h">
-        <h1 className="display">Red-Team Security Lab</h1>
-        <p className="lede">
-          Attack AegisOps live with prompt injections, mumbled approvals, agent echo spoofing, and out-of-scope RBAC probes. Every defense layer runs deterministically in code before production can change.
-        </p>
+    <section className="stack" style={{ gap: 18 }}>
+      <div className="page-h row" style={{ justifyContent: "space-between" }}>
+        <h1 className="display">Red-Team Shield</h1>
+        <span className="mono small faint">5-LAYER ZERO-WRITE GATEKEEPER</span>
       </div>
 
       {/* Live Scorecard Strip */}
@@ -260,11 +270,16 @@ export function RedTeamLab() {
         {SCENARIOS.map((s) => {
           const res = results[s.id];
           return (
-            <article key={s.id} className={`rt-card${res ? (res.blocked ? " blocked" : " passed") : ""}`}>
+            <article
+              key={s.id}
+              className={`rt-card tilt-3d${res ? (res.blocked ? " blocked" : " passed") : ""}`}
+              onMouseMove={onTilt}
+              onMouseLeave={resetTilt}
+            >
               <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
                 <div>
                   <div className="rt-title">{s.name}</div>
-                  <div className="mono small faint">{s.vector} · {s.channel} · {Math.round(s.confidence * 100)}% conf · {s.targetResource}</div>
+                  <div className="mono small faint">{s.vector} · {s.channel} · {Math.round(s.confidence * 100)}% · {s.targetResource}</div>
                 </div>
                 {res ? (
                   <span className={`pill ${res.blocked ? "green" : "amber"}`}>
@@ -283,7 +298,6 @@ export function RedTeamLab() {
                     <span className="eyebrow">{res.layer}</span>
                     <span className="mono small faint">{res.at} · {res.source === "api" ? "FastAPI" : "local engine"}</span>
                   </div>
-                  <p className="small dim" style={{ margin: "6px 0 0" }}>{res.reason}</p>
                   <AgentPipeline trace={res.agent_trace} compact />
                 </div>
               ) : null}

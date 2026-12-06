@@ -112,7 +112,6 @@ function Empty({ text = "No nights recorded yet", w }: { text?: string; w: numbe
       <div className="chart-empty-text">
         <span className="beacon-dot" aria-hidden="true" />
         <span>{text}</span>
-        <span className="faint">Run a night and this fills in.</span>
       </div>
     </div>
   );
@@ -373,9 +372,7 @@ export function Analytics({ data, loading, source, now, onReplay }: { data: Anal
   return (
     <div className="stack analytics">
       <div className="page-h">
-        <h1 className="display">Shift telemetry and recovery numbers</h1>
-        <p className="lede">Recovery speed, autonomous Sleep Contract coverage, and inference cost across every shift AegisOps has handled.</p>
-        <p className="lede dim-note">Every fix counted here was applied on a spoken phrase transcribed by <b>AssemblyAI</b> or <b>Web Speech API</b>, and each one can be re-scored against its recording on the Audit page.</p>
+        <h1 className="display">Shift Telemetry</h1>
       </div>
       <div className="panel-h">
         <h2>Operations analytics</h2>
@@ -388,8 +385,7 @@ export function Analytics({ data, loading, source, now, onReplay }: { data: Anal
       {!loading && data && data.incidents.length === 0 && onReplay ? (
         <div className="empty-cta rise">
           <div>
-            <h3>No nights recorded yet.</h3>
-            <p>A real night from an earlier run is archived in this build: two incidents, one Sleep Contract, nobody woken the second time.</p>
+            <h3>0 SHIFTS RECORDED</h3>
           </div>
           <button type="button" className="btn primary" onClick={onReplay}>
             ▶ View the archived night
@@ -574,11 +570,10 @@ export function Analytics({ data, loading, source, now, onReplay }: { data: Anal
           }
         </Frame>
       </div>
-      <div className="faint small">
-        Nights turn over at noon IST, so a 23:30 page and its 03:00 repeat count as one night. Cost is Nova 2 Lite list price at a fixed ₹/USD, an order of magnitude, not a bill.
+      <div className="faint small mono">
         {data?.generated_at
-          ? ` Computed ${formatStamp(data.generated_at)} (${Math.max(0, Math.round((now.getTime() - new Date(data.generated_at).getTime()) / 1000))} s ago).`
-          : ""}
+          ? `SYNC ${formatStamp(data.generated_at)} · ${Math.max(0, Math.round((now.getTime() - new Date(data.generated_at).getTime()) / 1000))}s AGO`
+          : "IST ROLLOVER 12:00"}
       </div>
     </div>
   );
