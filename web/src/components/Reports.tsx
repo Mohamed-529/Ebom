@@ -432,7 +432,7 @@ export function Report({ report, loading, night, onNight, onReplay, replay }: { 
             </div>
           </div>
           <div className="letter-body">
-            {report.text.split("\n").map((line, i) =>
+            {(report.text ?? "").split("\n").map((line, i) =>
               line.startsWith("- ") ? (
                 <p key={i} className="letter-item">
                   {line.slice(2)}
@@ -442,20 +442,20 @@ export function Report({ report, loading, night, onNight, onReplay, replay }: { 
               ),
             )}
           </div>
-          {report.contracts_used.length ? (
+          {(report.contracts_used ?? []).length ? (
             <div className="row">
               <span className="eyebrow">Contracts used</span>
-              {report.contracts_used.map((c) => (
+              {(report.contracts_used ?? []).map((c) => (
                 <span key={c.contract_id ?? c.alarm_name ?? ""} className="pill lilac">
                   {c.alarm_name} · {c.uses}
                 </span>
               ))}
             </div>
           ) : null}
-          {report.incident_ids.length ? (
+          {(report.incident_ids ?? []).length ? (
             <div className="row small">
               <span className="eyebrow">Incidents</span>
-              {report.incident_ids.map((id) => (
+              {(report.incident_ids ?? []).map((id) => (
                 <a key={id} className="chip" href={`#postmortem/${encodeURIComponent(id)}`}>
                   {id.slice(0, 8)}… postmortem
                 </a>
@@ -463,7 +463,7 @@ export function Report({ report, loading, night, onNight, onReplay, replay }: { 
             </div>
           ) : null}
           <div className="faint small">
-            Model cost for the night: ₹{report.cost_inr.toFixed(2)} · generated {formatStamp(report.generated_at)}
+            Model cost for the night: ₹{(report.cost_inr ?? 0).toFixed(2)} · generated {formatStamp(report.generated_at)}
             {report.incidents === 0 && !night ? " · the night in progress is reported after 07:00 IST; use “next night →” to peek." : ""}
           </div>
         </div>
